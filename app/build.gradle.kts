@@ -32,8 +32,8 @@ android {
         applicationId = "com.entretv.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 23
-        versionName = "1.4.4"
+        versionCode = 24
+        versionName = "1.4.5"
         resourceConfigurations += listOf("es", "en")
         // Solo el release busca actualizaciones: el APK publicado es otro paquete que el de depuración.
         buildConfigField("String", "UPDATE_URL", "\"\"")

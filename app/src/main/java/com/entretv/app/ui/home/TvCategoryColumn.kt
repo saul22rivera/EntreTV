@@ -229,7 +229,15 @@ fun TvCategoryColumn(
                     options = sortOptions,
                     sort = sort,
                     onSort = onSort,
-                    modifier = Modifier.onFocusChanged {
+                    modifier = Modifier
+                        .onPreviewKeyEvent { event ->
+                            if (event.key != Key.DirectionRight && event.key != Key.DirectionLeft) return@onPreviewKeyEvent false
+                            if (event.type == KeyEventType.KeyDown) {
+                                if (event.key == Key.DirectionRight) onRight() else onLeft()
+                            }
+                            true
+                        }
+                        .onFocusChanged {
                         if (it.isFocused) focusedKey = SORT_KEY else if (focusedKey == SORT_KEY) focusedKey = null
                     }
                 )
@@ -255,6 +263,13 @@ fun TvCategoryColumn(
                 favorite = name == MY_LIST_ROW,
                 modifier = Modifier
                     .focusRequester(requester(name))
+                    .onPreviewKeyEvent { event ->
+                        if (event.key != Key.DirectionRight && event.key != Key.DirectionLeft) return@onPreviewKeyEvent false
+                        if (event.type == KeyEventType.KeyDown) {
+                            if (event.key == Key.DirectionRight) onRight() else onLeft()
+                        }
+                        true
+                    }
                     .onFocusChanged {
                         val key = name ?: FEATURED_KEY
                         if (it.isFocused) focusedKey = key else if (focusedKey == key) focusedKey = null

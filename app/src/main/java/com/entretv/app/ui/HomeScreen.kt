@@ -212,6 +212,9 @@ import kotlinx.coroutines.withContext
 /** Si la tira de íconos recibe el foco dentro de este tiempo tras una flecha izquierda, la llevó el usuario. */
 private const val STRIP_KEY_WINDOW_MS = 700L
 
+/** Tras cerrar el menú, el foco que cae solo en la tira no debe volver a abrirlo. */
+private const val STRIP_CLOSE_SUPPRESS_MS = 500L
+
 /** Separación mínima entre repeticiones de una flecha mantenida en TV. */
 private const val KEY_REPEAT_GAP_MS = 70L
 private const val KEY_REPEAT_GAP_LOW_RAM_MS = 110L
@@ -414,6 +417,8 @@ fun HomeScreen(
     // Hora de la última flecha izquierda: distingue al usuario que va al menú del foco que
     // el sistema reubica solo al cerrarse el panel.
     var lastLeftKeyAt by remember { mutableStateOf(0L) }
+    // Al cerrar el menú el foco puede caer un instante en la tira: eso no es el usuario abriéndolo.
+    var railClosedAt by remember { mutableStateOf(0L) }
     var menuItem by remember { mutableStateOf<BrowseItem?>(null) }
     // Menú abierto desde "Seguir viendo": tiene sus propias opciones.
     var menuContinue by remember { mutableStateOf<ContinueItem?>(null) }
@@ -449,6 +454,7 @@ fun HomeScreen(
 
     fun setRailExpanded(value: Boolean) {
         if (value) railWasOpen = true
+        else if (railExpanded) railClosedAt = SystemClock.uptimeMillis()
         railExpanded = value
     }
 
@@ -943,7 +949,7 @@ fun HomeScreen(
                         .onFocusChanged {
                             catalogHasFocus = it.hasFocus
                             // En TV, volver con el D-pad a los pósters cierra el panel.
-                            if (it.hasFocus && railExpanded) railExpanded = false
+                            if (it.hasFocus && railExpanded) setRailExpanded(false)
                         }
                         .focusRequester(catalogFocus)
                         // Vuelve al último póster enfocado. No se usa focusRestorer(): en Compose 1.7
@@ -1074,7 +1080,7 @@ fun HomeScreen(
                                 .fillMaxSize()
                                 .onFocusChanged {
                                     catalogHasFocus = it.hasFocus
-                                    if (it.hasFocus && railExpanded) railExpanded = false
+                                    if (it.hasFocus && railExpanded) setRailExpanded(false)
                                 }
                                 .focusRequester(catalogFocus)
                             )
@@ -1188,12 +1194,22 @@ fun HomeScreen(
                         setRailExpanded(false)
                         onOpenDownloads()
                     },
-                    isUserMoveToStrip = { SystemClock.uptimeMillis() - lastLeftKeyAt < STRIP_KEY_WINDOW_MS },
+                    isUserMoveToStrip = {
+                        val now = SystemClock.uptimeMillis()
+                        // La flecha izquierda abre el menú aunque el foco llegue a la tira.
+                        // Si el menú acaba de cerrarse, el foco que el sistema deja en la tira
+                        // no cuenta, salvo que el usuario haya vuelto a pulsar izquierda.
+                        now - lastLeftKeyAt < STRIP_KEY_WINDOW_MS ||
+                            now - railClosedAt >= STRIP_CLOSE_SUPPRESS_MS
+                    },
                     onStrayStripFocus = {
-                        if (tvLive) liveFocusRequests++
-                        else scope.launch {
-                            withFrameNanos { }
-                            runCatching { catalogFocus.requestFocus() }
+                        when {
+                            tvLive -> liveFocusRequests++
+                            tvCategoryColumn -> tvCatsFocusRequests++
+                            else -> scope.launch {
+                                withFrameNanos { }
+                                runCatching { catalogFocus.requestFocus() }
+                            }
                         }
                     }
                 )

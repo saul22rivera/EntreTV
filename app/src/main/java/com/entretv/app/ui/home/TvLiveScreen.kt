@@ -366,7 +366,11 @@ fun TvLiveScreen(
                         options = sortOptions,
                         sort = sort,
                         onSort = onSort,
-                        modifier = Modifier.onFocusChanged {
+                        modifier = Modifier
+                            .keys(setOf(Key.DirectionRight, Key.DirectionLeft)) { key ->
+                                if (key == Key.DirectionRight) focusChannel() else onOpenMenu()
+                            }
+                            .onFocusChanged {
                             if (it.isFocused) {
                                 focusedCategory = SORT_KEY
                                 zone = LiveZone.CATEGORIES
@@ -385,6 +389,9 @@ fun TvLiveScreen(
                     favorite = name == MY_LIST_ROW,
                     modifier = Modifier
                         .focusRequester(catRequester(name))
+                        .keys(setOf(Key.DirectionRight, Key.DirectionLeft)) { key ->
+                            if (key == Key.DirectionRight) focusChannel() else onOpenMenu()
+                        }
                         .onFocusChanged {
                             if (it.isFocused) focusedCategory = name else if (focusedCategory == name) focusedCategory = null
                             if (it.isFocused) {

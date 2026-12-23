@@ -293,8 +293,8 @@ private fun IconStrip(
             }
             .padding(vertical = 12.dp)
     ) {
-        // En TV basta con llegar con el foco; en tablet este botón abre el panel. El foco que el sistema
-        // deja aquí al cerrarse el panel vuelve al catálogo en lugar de reabrirlo.
+        // En TV basta con llegar con el foco: izquierda desde las categorías debe abrir el menú.
+        // Solo el foco que el sistema deja aquí al cerrarse el panel vuelve al catálogo.
         val expandOnFocus: Modifier = if (isTv) Modifier
             .onFocusChanged {
                 if (it.isFocused) {
